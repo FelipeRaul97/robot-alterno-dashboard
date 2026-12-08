@@ -34,6 +34,9 @@
   <span class="tenue" id="ini"></span>
 </header>
 <main>
+  <section><h2>Cuenta real en Binance testnet</h2><p class="nota">Lo que dice Binance (saldo y ganancia/pérdida de las posiciones abiertas). Difiere del modelo de abajo porque Binance ejecuta cada hora sobre la posición neta, con comisiones y funding reales.</p>
+    <div class="kpis" id="kreal"></div><svg id="curvareal" viewBox="0 0 1000 220" preserveAspectRatio="none" style="margin-top:10px"></svg></section>
+  <h2 style="margin:6px 0 -6px;font-size:15px">Modelo (registro del robot)</h2>
   <div class="kpis" id="kpis"></div>
   <section><h2>Curva acumulada (R cerrado)</h2><svg id="curva" viewBox="0 0 1000 220" preserveAspectRatio="none"></svg></section>
   <section><h2>Candidatas</h2>
@@ -65,10 +68,24 @@ document.getElementById("ini").textContent = "forward desde " + (E.inicio_forwar
 const cerr = E.cerrados || [], tot = E.candidatas.reduce((a, c) => a + (c.R_total || 0), 0), usd = E.candidatas.reduce((a, c) => a + (c.pnl_usdt || 0), 0);
 const n = E.candidatas.reduce((a, c) => a + (c.N || 0), 0);
 document.getElementById("kpis").innerHTML = [
-  ["Capital (USDT)", f(E.capital_usdt, 0)], ["Riesgo por trade", f(E.riesgo_pct, 2) + " %"],
+  ["Capital inicial (USDT)", f(E.capital_usdt, 0)], ["Riesgo por trade", f(E.riesgo_pct, 2) + " %"],
   ["Trades abiertos", (E.abiertos || []).length], ["Riesgo abierto (USDT)", f(E.riesgo_abierto_usdt, 0)],
   ["Trades cerrados", n], ["R total cerrado", sg(tot)], ["R/trade", sg(n ? tot / n : null, 3)], ["PnL modelo (USDT)", sg(usd, 0)]
 ].map(([l, v]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+
+(function () { const k = E.cuenta_binance, el = document.getElementById("kreal");
+  if (!k) { el.innerHTML = '<div class="tenue">sin datos todavía</div>'; return; }
+  const eq = k.saldo + k.no_realizado;
+  el.innerHTML = [["Saldo (USDT)", f(k.saldo, 2)], ["No realizado (USDT)", sg(k.no_realizado, 2)], ["Saldo + no realizado", f(eq, 2)],
+    ["Resultado real vs inicio", sg(eq - E.capital_usdt, 2)], ["Resultado real %", sg(100 * (eq / E.capital_usdt - 1), 2) + " %"],
+    ["Posiciones abiertas", k.posiciones], ["Leído", fecha(k.ts)]]
+    .map(([l, v]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+  const h = (E.cuenta_hist || []).map(r => r[1] + r[2]), svg = document.getElementById("curvareal");
+  if (h.length < 2) { svg.innerHTML = '<text x="20" y="110" fill="#8b93a7">la curva aparece con 2 o más lecturas</text>'; return; }
+  const ys = h.map(v => v - E.capital_usdt), mn = Math.min(0, ...ys), mx = Math.max(0, ...ys), W = 1000, Hh = 220, pad = 10;
+  const X = i => pad + i * (W - 2 * pad) / (ys.length - 1), Y = v => Hh - pad - (v - mn) * (Hh - 2 * pad) / ((mx - mn) || 1);
+  svg.innerHTML = `<line x1="0" x2="${W}" y1="${Y(0)}" y2="${Y(0)}" stroke="#273046"/>` +
+    `<polyline fill="none" stroke="${ys[ys.length-1] >= 0 ? '#3fb984' : '#e5615b'}" stroke-width="2" points="${ys.map((v, i) => X(i) + ',' + Y(v)).join(' ')}"/>`; })();
 
 (function () { const c = E.curva || [], svg = document.getElementById("curva");
   if (c.length < 2) { svg.innerHTML = '<text x="20" y="110" fill="#8b93a7">sin trades cerrados todavía</text>'; return; }
