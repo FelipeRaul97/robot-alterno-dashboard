@@ -194,7 +194,8 @@ function ejeY(svg, W, H, mn, mx, M, fmt) { const t = ticks(mn, mx, 4); mn = Math
   return Y; }
 function ejeXTiempo(svg, x0, x1, X, H, M) { const n = Math.max(2, Math.min(8, Math.floor((X(x1) - X(x0)) / 90)));
   for (let i = 0; i <= n; i++) { const t = x0 + (x1 - x0) * i / n;
-    add(svg, "text", { x: X(t), y: H - M.b + 18, "text-anchor": i === 0 ? "start" : i === n ? "end" : "middle" }).textContent = dia(t); } }
+    add(svg, "text", { x: X(t), y: H - M.b + 18, "text-anchor": i === 0 ? "start" : i === n ? "end" : "middle" }).textContent =
+      (x1 - x0 < 3 * 86400000 ? dia(t) + " " + new Date(t).toISOString().slice(11, 16) : dia(t)); } }
 
 /* línea en el tiempo con cruz + tooltip (una serie: el título la nombra, sin leyenda) */
 function linea(el, pts, { fmt = v => nf(v, 2), tipFmt, area = false, color = "--pos", H = 240 } = {}) {
