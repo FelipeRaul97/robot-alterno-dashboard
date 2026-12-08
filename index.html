@@ -50,7 +50,7 @@
   <section><h2>Alertas</h2><table id="tale"></table></section>
   <section><h2>Ciclos</h2><table id="tcic"></table></section>
 </main>
-<script src="estado.js"></script>
+<script>document.write('<script src="estado.js?t=' + Date.now() + '"><\/script>');</script>
 <script>
 const E = window.ESTADO || {candidatas:[],curva:[],abiertos:[],cerrados:[],alertas:[],ordenes:[],ciclos:[],posiciones_binance:{}};
 const f = (x, d=2) => (x === null || x === undefined || Number.isNaN(x)) ? "—" : Number(x).toLocaleString("es", {minimumFractionDigits:d, maximumFractionDigits:d});
