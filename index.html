@@ -82,6 +82,8 @@
   <nav role="tablist">
     <button role="tab" data-v="resumen" aria-selected="true">Resumen</button>
     <button role="tab" data-v="candidatas" aria-selected="false">Candidatas</button>
+    <button role="tab" data-v="seguimiento" aria-selected="false">Seguimiento</button>
+    <button role="tab" data-v="exploracion" aria-selected="false">Exploración</button>
     <button role="tab" data-v="operaciones" aria-selected="false">Operaciones</button>
     <button role="tab" data-v="carry" aria-selected="false">Carry de funding</button>
     <button role="tab" data-v="sistema" aria-selected="false">Sistema</button>
@@ -113,6 +115,28 @@
     <div class="card"><h2>Candidatas</h2>
       <div class="sub">P(gana) = probabilidad bayesiana de que el R medio sea &gt; 0: parte del histórico con un prior escéptico y se actualiza con cada cierre del forward. Clic en una columna para ordenar.</div>
       <div class="tabla-cont"><table id="t-cand"></table></div></div>
+  </section>
+
+  <section class="vista" id="v-seguimiento">
+    <div class="seccion">Compuerta LONG · pre-registrada el 2026-11-17 · forward desde 2026-11-18</div>
+    <div class="kpis" id="k-comp"></div>
+    <div class="card"><h2>BTC sobre su SMA50 diaria</h2>
+      <div class="sub">btc_d50 = cierre de BTC del día anterior / su SMA50 − 1. La compuerta deja operar LONG los días en que está en +6 % o más (línea discontinua). Hoy no filtra nada en el robot: solo se mide.</div>
+      <div class="grafico" id="g-comp"></div>
+      <div class="nota" id="n-comp"></div></div>
+  </section>
+
+  <section class="vista" id="v-exploracion">
+    <div class="seccion">Exploración masiva de reglas · pre-registrada el 2026-12-09 · prueba real desde 2026-12-10</div>
+    <div class="kpis" id="k-exp"></div>
+    <div class="card"><h2>¿Cuánto es azar?</h2>
+      <div class="sub">La misma búsqueda repetida 10 veces con el R desplazado en el tiempo (sin ventaja posible). Si la búsqueda real no supera a esos sorteos, el conjunto es compatible con azar: cada regla la juzga la prueba real.</div>
+      <div class="tabla-cont"><table id="t-exp-nulos"></table></div></div>
+    <div class="card"><h2>Candidatas fijadas</h2>
+      <div class="sub">Regla = familia × lado + hasta 2 condiciones. Búsqueda: entradas antes de 2024 · comprobación: 2024 → 19-jul-2026 · retro: 20-jul → 9-dic-2026 (informativo) · prueba real: desde el 10-dic-2026. «Rel. día» = R menos la media de todos los trades del mismo día y dirección (cerca de 0: la regla es beta del día). Escalera de la prueba real: con 150 trades solo se descarta (R + IC90 &lt; 0); con 400, veredicto (R − IC90 &gt; 0 = se sostiene).</div>
+      <div class="filtros"><select id="f-exp-niv"><option value="">Todos los niveles</option><option>A</option><option>B</option><option>C</option></select>
+        <select id="f-exp-est"></select><input type="search" id="f-exp-q" placeholder="Familia o variable…"></div>
+      <div class="tabla-cont"><table id="t-exp"></table></div><div class="pag" id="p-exp"></div></div>
   </section>
 
   <section class="vista" id="v-operaciones">
@@ -198,12 +222,14 @@ function ejeXTiempo(svg, x0, x1, X, H, M) { const n = Math.max(2, Math.min(8, Ma
       (x1 - x0 < 3 * 86400000 ? dia(t) + " " + new Date(t).toISOString().slice(11, 16) : dia(t)); } }
 
 /* línea en el tiempo con cruz + tooltip (una serie: el título la nombra, sin leyenda) */
-function linea(el, pts, { fmt = v => nf(v, 2), tipFmt, area = false, color = "--pos", H = 240 } = {}) {
+function linea(el, pts, { fmt = v => nf(v, 2), tipFmt, area = false, color = "--pos", H = 240, umbral = null } = {}) {
   if (!pts || pts.length < 2) return vacio(el, "Se dibuja con 2 o más lecturas.");
   const { svg, W } = lienzo(el, H), M = { l: 58, r: 16, t: 10, b: 28 };
   const x0 = pts[0][0], x1 = pts[pts.length - 1][0], X = t => M.l + (W - M.l - M.r) * (t - x0) / ((x1 - x0) || 1);
-  const ys = pts.map(p => p[1]), Y = ejeY(svg, W, H, Math.min(0, ...ys), Math.max(0, ...ys), M, fmt);
+  const ys = pts.map(p => p[1]).concat(umbral == null ? [] : [umbral]), Y = ejeY(svg, W, H, Math.min(0, ...ys), Math.max(0, ...ys), M, fmt);
   ejeXTiempo(svg, x0, x1, X, H, M);
+  if (umbral != null) { add(svg, "line", { x1: M.l, x2: W - M.r, y1: Y(umbral), y2: Y(umbral), stroke: css("--warning"), "stroke-dasharray": "5 4", "stroke-width": 1.5 });
+    add(svg, "text", { x: M.l + 6, y: Y(umbral) - 6, fill: css("--warning") }).textContent = "umbral " + fmt(umbral); }
   const d = pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join("");
   if (area) add(svg, "path", { d: d + `L${X(x1)},${Y(0)}L${X(x0)},${Y(0)}Z`, fill: css(color), opacity: .16 });
   add(svg, "path", { d, fill: "none", stroke: css(color), "stroke-width": 2, "stroke-linejoin": "round" });
@@ -413,6 +439,73 @@ const DIBUJO = {
       { fmt: v => sg(v, 2), sub: i => `N ${i.n}`, tipFmt: i => `<b>${esc(i.label)}</b><br>${sg(i.v, 3)} R/trade · ${i.n} trades (${nf(100 * i.n / S.length, 0)} %)` });
   },
   candidatas() {},
+  exploracion() {
+    const X = E.exploracion;
+    if (!X) { $("k-exp").innerHTML = '<div class="kpi"><div class="l">Exploración</div><div class="v">—</div><div class="d">sin candidatas fijadas todavía</div></div>'; return; }
+    const M = X.meta, re = M.real, nu = M.nulos || [], C = X.candidatas || [];
+    const rango = k => nu.length ? `${Math.min(...nu.map(n => n[k]))}–${Math.max(...nu.map(n => n[k]))}` : "—";
+    const enPrueba = C.filter(c => (c.forward || {}).N > 0).length, est = grupo(C, c => c.estado);
+    kpis("k-exp", [
+      { hero: true, l: "Lectura del conjunto", v: `<span style="font-size:20px">${esc(M.lectura)}</span>`, d: `P(azar ≥ real) en A sin cupo ${nf(M.p_azar_A_libre, 2)} · ${nf(M.reglas_por_pasada, 0)} reglas por pasada en ${M.grupos} grupos` },
+      { l: "Candidatas fijadas", v: C.length, d: `A ${re.A} · B ${re.B} · C ${re.C}` },
+      { l: "A sin cupo · real", v: re.A_libre, d: `azar ${rango("A_libre")}` },
+      { l: "Grupos con alguna A · real", v: re.grupo_con_A, d: `azar ${rango("grupo_con_A")}` },
+      { l: "En prueba real", v: enPrueba, d: X.replay_hasta ? `replay hasta ${fecha(X.replay_hasta).slice(0, 10)}` : "replay del forward sin extender" },
+      { l: "Con veredicto (400 trades)", v: X.llegaron_a_veredicto, d: `se sostendrían por azar ~${nf(X.esperables_por_azar, 1)} · se sostienen ${(est.get("SE SOSTIENE") || []).length}` } ]);
+    if (!this._expTablas) { this._expTablas = true;
+      tabla("t-exp-nulos", [
+        { t: "Búsqueda", izq: true, h: r => r.n },
+        { t: "A (cupo 4)", h: r => r.A }, { t: "B (cupo 4)", h: r => r.B },
+        { t: "A sin cupo", h: r => r.A_libre }, { t: "B sin cupo", h: r => r.B_libre },
+        { t: "Grupos con A", h: r => r.grupo_con_A }, { t: "t medio de las 30 C", h: r => nf(r.C_t_medio, 2) } ],
+        [{ n: "<b>REAL</b>", ...re }].concat(nu.map((r, i) => ({ n: `azar ${i + 1}`, ...r }))));
+      const regla = c => c.conds.length ? c.conds.map(q => `${esc(q.var)} ${q.op === "<=" ? "≤" : ">"} ${nf(q.thr, Math.abs(q.thr) >= 10 ? 1 : 3)}`).join(" y ") : '<span class="nota">todo el grupo</span>';
+      const stR = (st, d = 3) => st && st.N ? `${sg(st.R, d)} <span class="nota">±${nf(st.ic90, 2)}</span>` : "—";
+      const clsE = e => e === "SE SOSTIENE" ? "st-good" : e === "DESCARTADA" || e === "NO SE SOSTIENE" ? "st-critical" : "st-warning";
+      opciones("f-exp-est", [...new Set(C.map(c => c.estado))].sort(), "Todos los estados");
+      const t = tabla("t-exp", [
+        { t: "Id", izq: true, v: c => c.id, h: c => `<b>${c.id}</b>` },
+        { t: "Familia", izq: true, v: c => c.familia, h: c => esc(c.familia) + (c.lado === "espejo" ? ' <span class="nota">(esp.)</span>' : "") },
+        { t: "Dir", izq: true, v: c => c.dir, h: c => dirH(c.dir === "LONG" ? 1 : -1) },
+        { t: "Regla", izq: true, h: regla },
+        { t: "N búsq.", v: c => c.busqueda.N, h: c => c.busqueda.N },
+        { t: "R búsq.", v: c => c.busqueda.R, h: c => sg(c.busqueda.R, 3) },
+        { t: "N comp.", v: c => c.comprobacion.N, h: c => c.comprobacion.N },
+        { t: "R comp. ±IC90", v: c => c.comprobacion.R, h: c => stR(c.comprobacion) },
+        { t: "t comp.", v: c => c.comprobacion.t, h: c => nf(c.comprobacion.t, 2) },
+        { t: "Rel. día", v: c => c.rel_dia_dir, h: c => sg(c.rel_dia_dir, 3) },
+        { t: "Retro N", v: c => c.retro.N, h: c => c.retro.N || "—" },
+        { t: "Retro R", v: c => c.retro.N ? c.retro.R : null, h: c => c.retro.N ? sgi(c.retro.R, 2) : "—" },
+        { t: "Prueba real", v: c => (c.forward || {}).N || 0, h: c => `${(c.forward || {}).N || 0} <span class="nota">/ ${X.escalera.veredicto}</span>` },
+        { t: "R real ±IC90", v: c => (c.forward || {}).N ? c.forward.R : null, h: c => stR(c.forward, 2) },
+        { t: "Estado", izq: true, v: c => c.estado, h: c => `<span class="estado ${clsE(c.estado)}"></span>${esc(c.estado)}` },
+      ], C, { pag: "p-exp", porPag: 40 });
+      const filtra = () => { const nv = $("f-exp-niv").value, es = $("f-exp-est").value, q = $("f-exp-q").value.trim().toLowerCase();
+        t.set(C.filter(c => (!nv || c.nivel === nv) && (!es || c.estado === es) &&
+          (!q || c.familia.toLowerCase().includes(q) || c.conds.some(k => k.var.toLowerCase().includes(q))))); };
+      ["f-exp-niv", "f-exp-est"].forEach(id => $(id).onchange = filtra); $("f-exp-q").oninput = filtra; }
+  },
+  seguimiento() {
+    const c = E.compuerta;
+    if (!c) { $("k-comp").innerHTML = '<div class="kpi"><div class="l">Compuerta LONG</div><div class="v">—</div><div class="d">sin datos en este ciclo</div></div>';
+      return vacio($("g-comp"), "Sin datos."); }
+    const mn = c.minimos, rp = c.replay || {}, rb = c.robot || {}, pc = v => sg(100 * v, 1) + " %";
+    const est = c.abierta_hoy ? '<span class="estado st-good"></span>ABIERTA' : '<span class="estado st-critical"></span>CERRADA';
+    const ver = rp.cumple_minimos ? `<b>${esc(rp.veredicto)}</b>` : "esperando mínimos";
+    kpis("k-comp", [
+      { hero: true, l: "Estado hoy", v: est, d: `btc_d50 ${pc(c.d50_hoy)} · umbral ${pc(c.umbral)}` },
+      { l: "Días desde el inicio", v: c.dias_abierta + c.dias_cerrada, d: `${c.dias_abierta} abierta · ${c.dias_cerrada} cerrada` },
+      { l: "Episodios con la compuerta abierta", v: `${c.episodios_abierta} <span class="u">/ ${mn.episodios_abierta}</span>`, d: "mínimo para juzgar" },
+      { l: "Episodios con la compuerta cerrada", v: `${c.episodios_cerrada} <span class="u">/ ${mn.episodios_cerrada}</span>`, d: "mínimo para juzgar" },
+      { l: "LONG del replay con la compuerta abierta", v: `${rp.n_long_abierta ?? 0} <span class="u">/ ${mn.n_long_abierta}</span>`,
+        d: rp.replay_hasta ? `replay hasta ${fecha(rp.replay_hasta).slice(0, 10)}` : "replay del forward sin extender" },
+      { l: "LONG del robot (informativo)", v: (rb.long_abierta ?? 0) + (rb.long_cerrada ?? 0), d: `${rb.long_abierta ?? 0} con la compuerta abierta · ${rb.long_cerrada ?? 0} cerrada` },
+      { l: "Veredicto", v: `<span style="font-size:16px">${ver}</span>`, d: "el R no se muestra antes de los mínimos" } ]);
+    linea($("g-comp"), c.serie.map(p => [p[0], 100 * p[1]]), { fmt: v => sg(v, 0) + " %", color: "--long", umbral: 100 * c.umbral,
+      tipFmt: p => `<span class="t">${new Date(p[0]).toISOString().slice(0, 10)}</span><br>btc_d50 <b>${sg(p[1], 1)} %</b><br>${p[1] >= 100 * c.umbral ? "compuerta abierta" : "compuerta cerrada"}` });
+    $("n-comp").textContent = "Fuente que decide: el replay del forward (se extiende a mano una vez al mes con forward_candidatas.py extender y luego forward_compuerta.py). " +
+      "Los LONG del robot se cuentan solo como contraste. Criterio: con los mínimos cumplidos, R/trade LONG con la compuerta abierta − R/trade de todos con IC90 > 0, y R/trade abierta > 0.";
+  },
   operaciones() {
     kpis("k-abiertos", [
       { l: "Trades abiertos", v: AB.length, d: `${nL} LONG · ${nS} SHORT` },
