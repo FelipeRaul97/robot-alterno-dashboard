@@ -94,17 +94,18 @@
     <div class="seccion">Cuenta real · Binance testnet</div>
     <div class="kpis" id="k-real"></div>
     <div class="card"><h2>Resultado real de la cuenta</h2>
-      <div class="sub">Saldo + no realizado − capital inicial, en USDT. Una lectura por ciclo horario.</div>
+      <div class="sub">Saldo + no realizado − saldo inicial (2026-11-19), en USDT. Una lectura por ciclo horario.</div>
       <div class="grafico" id="g-real"></div></div>
     <div class="seccion">Conciliación · registro del robot contra la cuenta de Binance</div>
     <div class="kpis" id="k-libro"></div>
+    <div class="kpis" id="k-desglose" style="margin-top:12px"></div>
     <div class="seccion">Registro · resultado EJECUTADO en Binance por trade (R = 3·ATR 1h a la entrada)</div>
     <div class="kpis" id="k-modelo"></div>
     <div class="grid-2">
-      <div class="card"><h2>R acumulado</h2><div class="sub">Suma de R de los trades cerrados, en orden de cierre.</div><div class="grafico" id="g-curva"></div></div>
+      <div class="card"><h2>R acumulado</h2><div class="sub">Suma del R real de los trades cerrados, en el orden en que Binance los cerró.</div><div class="grafico" id="g-curva"></div></div>
       <div class="card"><h2>Caída desde el máximo</h2><div class="sub">Cuánto R se devolvió desde el último máximo de la curva.</div><div class="grafico" id="g-dd"></div></div>
     </div>
-    <div class="card"><h2>R por día</h2><div class="sub">Suma de R de los trades cerrados cada día (UTC).</div><div class="grafico" id="g-dia"></div>
+    <div class="card"><h2>R por día</h2><div class="sub">Suma del R real de los trades cerrados cada día (UTC, hora del cierre en Binance).</div><div class="grafico" id="g-dia"></div>
       <div class="leyenda"><span><i style="background:var(--pos)"></i>día positivo</span><span><i style="background:var(--neg)"></i>día negativo</span></div></div>
     <div class="grid-3">
       <div class="card"><h2>R total por candidata</h2><div class="sub">Cerrados del forward · N = trades.</div><div class="grafico" id="g-cand"></div></div>
@@ -143,7 +144,7 @@
 
   <section class="vista" id="v-operaciones">
     <div class="kpis" id="k-abiertos"></div>
-    <div class="card"><h2>Trades abiertos</h2><div class="sub">R y USDT flotantes con el último cierre de 1h guardado (modelo).</div>
+    <div class="card"><h2>Trades abiertos</h2><div class="sub">R y USDT flotantes REALES: precio ejecutado en Binance, precio de marca, comisiones y funding. Precio entrada = el ejecutado.</div>
       <div class="filtros"><select id="f-ab-cand"></select><select id="f-ab-dir"><option value="">Ambas direcciones</option><option value="1">LONG</option><option value="-1">SHORT</option></select></div>
       <div class="tabla-cont"><table id="t-ab"></table></div></div>
     <div class="grid-2">
@@ -171,7 +172,7 @@
     <div class="card"><h2>Duración de los ciclos</h2><div class="sub">Minutos por ciclo horario, últimas 2 semanas. Los huecos son horas sin ciclo (laptop dormida o ciclo fallido); en rojo, ciclos de más de 20 min.</div><div class="grafico" id="g-ciclos"></div></div>
     <div class="grid-2">
       <div class="card"><h2>Alertas de los últimos 7 días</h2><div class="tabla-cont"><table id="t-alt-tipo"></table></div></div>
-      <div class="card"><h2>Posición neta en Binance</h2><div class="sub">Una posición por moneda (One-Way): la suma de los trades abiertos del registro.</div><div class="tabla-cont"><table id="t-pos"></table></div></div>
+      <div class="card"><h2>Posiciones en Binance</h2><div class="sub">Modo Hedge: cada moneda tiene una pata LONG y una SHORT; cada pata es la suma de los trades abiertos de esa dirección.</div><div class="tabla-cont"><table id="t-pos"></table></div></div>
     </div>
     <div class="card"><h2>Últimas alertas</h2><div class="tabla-cont"><table id="t-alt"></table></div></div>
     <div class="card"><h2>Órdenes recientes</h2><div class="tabla-cont"><table id="t-ord"></table></div></div>
@@ -392,7 +393,7 @@ function tablas() {
   tabla("t-alt-tipo", [
     { t: "Tipo", izq: true, v: x => x.tipo, h: x => esc(x.tipo) }, { t: "Cantidad", v: x => x.n, h: x => x.n }, { t: "Última", v: x => x.ultima, h: x => fecha(x.ultima) } ], E.alertas_por_tipo || [], { orden: 1 });
   tabla("t-pos", [
-    { t: "Moneda", izq: true, v: x => x[0], h: x => esc(x[0]) }, { t: "Dir", izq: true, v: x => x[1], h: x => dirH(x[1]) }, { t: "Cantidad neta", v: x => Math.abs(x[1]), h: x => nf(x[1], 6) } ],
+    { t: "Moneda", izq: true, v: x => x[0], h: x => esc(x[0]) }, { t: "Dir", izq: true, v: x => x[1], h: x => dirH(x[1]) }, { t: "Cantidad", v: x => Math.abs(x[1]), h: x => nf(x[1], 6) } ],
     Object.entries(E.posiciones_binance || {}).filter(([, v]) => v), { orden: 0 });
   tabla("t-alt", [
     { t: "Hora", v: a => a.ts, h: a => fecha(a.ts) }, { t: "Tipo", izq: true, v: a => a.tipo, h: a => esc(a.tipo) },
@@ -408,26 +409,39 @@ const DIBUJO = {
   resumen() {
     const k = E.cuenta_binance;
     if (!k) $("k-real").innerHTML = '<div class="kpi"><div class="l">Cuenta</div><div class="v">—</div><div class="d">sin lecturas todavía</div></div>';
-    else { const eq = k.saldo + k.no_realizado, res = eq - cap;
+    else { const s0 = E.saldo_inicial || cap, eq = k.saldo + k.no_realizado, res = eq - s0;
       kpis("k-real", [
-        { hero: true, l: "Resultado real vs capital inicial", v: sgi(res, 2) + ' <span class="u">USDT</span>', d: `${sg(100 * res / cap, 2)} % sobre ${nf(cap, 0)} USDT iniciales` },
+        { hero: true, l: "Resultado real de la cuenta", v: sgi(res, 2) + ' <span class="u">USDT</span>', d: `${sg(100 * res / s0, 2)} % sobre el saldo inicial de ${nf(s0, 2)} USDT (2026-11-19) · cuenta en ${E.modo_posicion === "hedge" ? "Hedge" : "One-Way"}` },
         { l: "Saldo (USDT)", v: nf(k.saldo, 2), d: "realizado" },
         { l: "No realizado (USDT)", v: sgi(k.no_realizado, 2), d: `${k.posiciones} posiciones abiertas` },
         { l: "Valor de la cuenta", v: nf(eq, 2), d: "saldo + no realizado" },
         { l: "Leído", v: `<span style="font-size:16px">${fecha(k.ts)}</span>` } ]); }
     const H = E.cuenta_hist || [];
-    linea($("g-real"), H.map(r => [r[0], r[1] + r[2] - cap]), { area: true, fmt: v => sg(v, 0),
-      tipFmt: (p, i) => `<span class="t">${fecha(p[0])}</span><br>Resultado <b>${sg(p[1], 2)} USDT</b> (${sg(100 * p[1] / cap, 2)} %)<br><span class="t">saldo ${nf(H[i][1], 2)} · no realizado ${sg(H[i][2], 2)}</span>` });
+    const s0 = E.saldo_inicial || cap;
+    linea($("g-real"), H.map(r => [r[0], r[1] + r[2] - s0]), { area: true, fmt: v => sg(v, 0),
+      tipFmt: (p, i) => `<span class="t">${fecha(p[0])}</span><br>Resultado <b>${sg(p[1], 2)} USDT</b> (${sg(100 * p[1] / s0, 2)} %)<br><span class="t">saldo ${nf(H[i][1], 2)} · no realizado ${sg(H[i][2], 2)}</span>` });
     const L = E.libro;
+    if (!L || !L.desglose) $("k-desglose").innerHTML = "";
     if (!L || !L.ultima) $("k-libro").innerHTML = '<div class="kpi"><div class="l">Libro de ejecución</div><div class="v">—</div><div class="d">sin conciliación todavía</div></div>';
     else { const u = L.ultima, dt = u.detalle || {}, pd = Object.keys(dt.posiciones_distintas || {}).length;
       kpis("k-libro", [
         { hero: true, l: "Diferencia registro − Binance", v: sgi(-u.residuo, 2) + ' <span class="u">USDT</span>', d: `Binance ${sg(u.binance, 2)} · registro ${sg(u.registro, 2)} · ${fecha(u.ts)}` },
         { l: "Posiciones distintas", v: pd, d: pd ? Object.keys(dt.posiciones_distintas).join(", ") : "cada moneda coincide con Binance" },
+        (() => { const V = E.verificacion, ch = (V && V.chequeos) || [], f = ch.filter(x => !x.ok);
+          return { l: "Enlace con Binance", v: !V ? "—" : f.length ? `<span style="color:var(--neg)">${f.length} fallan</span>` : `${ch.length}/${ch.length} OK`,
+                   d: !V ? "sin verificación todavía" : (f.length ? f.map(x => `${x.nombre}: ${x.casos}`).join(" · ") : "modo, posiciones, TP/SL, SL por trade, órdenes, pendientes, estados, conciliación") + ` · ${fecha(V ? V.ts : null)}` }; })(),
         { l: "Real vs modelo (cerrados)", v: sgi(L.real_cerrados_R - L.modelo_cerrados_R, 2) + ' <span class="u">R</span>', d: `real ${sg(L.real_cerrados_R, 1)} R · modelo ${sg(L.modelo_cerrados_R, 1)} R` },
         { l: "Comisiones + funding", v: sgi(-L.comisiones_usdt + L.funding_usdt, 2), d: `comisiones ${sg(-L.comisiones_usdt, 2)} · funding ${sg(L.funding_usdt, 2)} USDT` },
         { l: "Cierres forzados (ADL)", v: sgi(L.ajustes_usdt, 2), d: "USDT repartidos a los trades afectados" },
-        { l: "Sin llegar a Binance", v: L.no_ejecutados, d: `trades no ejecutados · ${(L.cerrando || []).length} esperando su orden de cierre` } ]); }
+        { l: "Sin llegar a Binance", v: L.no_ejecutados, d: `trades no ejecutados · ${(L.cerrando || []).length} esperando su orden de cierre` } ]);
+      const D = L.desglose;
+      if (D) { const st = D.sin_trade || {}, nombres = { transicion: "paso a Hedge", restos: "redondeos y restos bajo el mínimo", adl: "ADL no repartido" };
+        kpis("k-desglose", [
+          { hero: true, l: "Resultado del registro por origen", v: sgi(D.trades_cerrados + D.trades_abiertos + D.anulados_ejecutados + D.sin_trade_total, 2) + ' <span class="u">USDT</span>', d: `suma de las tarjetas siguientes · Binance ${sg(u.binance, 2)} (diferencia arriba)` },
+          { l: "Trades cerrados", v: sgi(D.trades_cerrados, 2), d: "resultado real de los trades del sistema ya cerrados en Binance" },
+          { l: "Trades abiertos", v: sgi(D.trades_abiertos, 2), d: "flotante real a precio de marca" },
+          { l: "Anulados ejecutados", v: sgi(D.anulados_ejecutados, 2), d: "trades anulados en el registro que sí llegaron a Binance" },
+          ...Object.entries(st).map(([k, v]) => ({ l: "Sin trade · " + (nombres[k] || k), v: sgi(v, 2), d: "fills que no pertenecen a ningún trade" })) ]); } }
     kpis("k-modelo", [
       { hero: true, l: "R total cerrado", v: sgi(acum, 2) + ' <span class="u">R</span>', d: `${sg(totU, 0)} USDT ejecutados en Binance (precio, comisión y funding reales)` },
       { l: "R por trade", v: sgi(S.length ? acum / S.length : null, 3), d: `${S.length} trades cerrados` },
