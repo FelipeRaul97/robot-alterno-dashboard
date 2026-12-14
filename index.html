@@ -96,7 +96,9 @@
     <div class="card"><h2>Resultado real de la cuenta</h2>
       <div class="sub">Saldo + no realizado − capital inicial, en USDT. Una lectura por ciclo horario.</div>
       <div class="grafico" id="g-real"></div></div>
-    <div class="seccion">Modelo · registro del robot (R = 3·ATR 1h a la entrada)</div>
+    <div class="seccion">Conciliación · registro del robot contra la cuenta de Binance</div>
+    <div class="kpis" id="k-libro"></div>
+    <div class="seccion">Registro · resultado EJECUTADO en Binance por trade (R = 3·ATR 1h a la entrada)</div>
     <div class="kpis" id="k-modelo"></div>
     <div class="grid-2">
       <div class="card"><h2>R acumulado</h2><div class="sub">Suma de R de los trades cerrados, en orden de cierre.</div><div class="grafico" id="g-curva"></div></div>
@@ -334,7 +336,8 @@ function tablas() {
     { t: "Acierto", v: c => c.acierto, h: c => c.acierto == null ? "—" : nf(100 * c.acierto, 0) + " %" },
     { t: "R/trade", v: c => c.R_medio, h: c => sgi(c.R_medio, 3) },
     { t: "R total", v: c => c.R_total, h: c => sgi(c.R_total, 2) },
-    { t: "PnL modelo (USDT)", v: c => c.pnl_usdt, h: c => sg(c.pnl_usdt, 0) },
+    { t: "PnL real (USDT)", v: c => c.pnl_usdt, h: c => sg(c.pnl_usdt, 0) },
+    { t: "R del modelo", v: c => c.R_modelo_total, h: c => c.R_modelo_total == null ? "—" : sgi(c.R_modelo_total, 2) },
     { t: "Horas medias", v: c => c.horas_media, h: c => c.horas_media == null ? "—" : nf(c.horas_media, 0) },
     { t: "R esperado (Bayes)", v: c => c.R_esperado, h: c => sg(c.R_esperado, 3) },
     { t: "P(gana)", v: c => c.P_gana, h: c => `<span class="barrita" style="width:${Math.round(70 * (c.P_gana || 0))}px"></span>${nf(100 * (c.P_gana || 0), 0)} %` },
@@ -348,7 +351,7 @@ function tablas() {
     { t: "Moneda", izq: true, v: t => t.sym, h: t => esc(t.sym) },
     { t: "Dir", izq: true, v: t => t.s, h: t => dirH(t.s) },
     { t: "Entrada", v: t => t.entry_ts, h: t => fecha(t.entry_ts) },
-    { t: "Precio entrada", v: t => t.entry_price, h: t => nf(t.entry_price, 6) },
+    { t: "Precio entrada", v: t => t.entry_exec ?? t.entry_price, h: t => t.entry_exec != null ? nf(t.entry_exec, 6) : `<span class="t">${nf(t.entry_price, 6)} (pendiente)</span>` },
     { t: "Precio actual", v: t => t.precio_actual, h: t => nf(t.precio_actual, 6) },
     { t: "TP", h: t => t.tp ? nf(t.tp, 6) : "—" }, { t: "SL", h: t => t.sl ? nf(t.sl, 6) : "—" },
     { t: "Horas / vida", v: t => t.entry_ts, h: t => nf((Date.now() - t.entry_ts) / 3.6e6, 0) + " / " + t.vida_h },
@@ -367,7 +370,7 @@ function tablas() {
     { t: "Horas", v: t => t.exit - t.entry, h: t => nf((t.exit - t.entry) / 3.6e6, 0) },
     { t: "Motivo", izq: true, v: t => t.mot, h: t => esc(t.mot) },
     { t: "R", v: t => t.R, h: t => sgi(t.R, 2) },
-    { t: "PnL modelo (USDT)", v: t => t.usdt, h: t => sg(t.usdt, 2) },
+    { t: "PnL real (USDT)", v: t => t.usdt, h: t => sg(t.usdt, 2) },
   ], S, { orden: 4, pag: "p-ce" });
   const fCe = () => { const q = $("f-ce-sym").value.trim().toUpperCase();
     tCe.set(S.filter(t => (!$("f-ce-cand").value || t.cand === $("f-ce-cand").value) && (!$("f-ce-dir").value || String(t.s) === $("f-ce-dir").value) &&
@@ -415,8 +418,18 @@ const DIBUJO = {
     const H = E.cuenta_hist || [];
     linea($("g-real"), H.map(r => [r[0], r[1] + r[2] - cap]), { area: true, fmt: v => sg(v, 0),
       tipFmt: (p, i) => `<span class="t">${fecha(p[0])}</span><br>Resultado <b>${sg(p[1], 2)} USDT</b> (${sg(100 * p[1] / cap, 2)} %)<br><span class="t">saldo ${nf(H[i][1], 2)} · no realizado ${sg(H[i][2], 2)}</span>` });
+    const L = E.libro;
+    if (!L || !L.ultima) $("k-libro").innerHTML = '<div class="kpi"><div class="l">Libro de ejecución</div><div class="v">—</div><div class="d">sin conciliación todavía</div></div>';
+    else { const u = L.ultima, dt = u.detalle || {}, pd = Object.keys(dt.posiciones_distintas || {}).length;
+      kpis("k-libro", [
+        { hero: true, l: "Diferencia registro − Binance", v: sgi(-u.residuo, 2) + ' <span class="u">USDT</span>', d: `Binance ${sg(u.binance, 2)} · registro ${sg(u.registro, 2)} · ${fecha(u.ts)}` },
+        { l: "Posiciones distintas", v: pd, d: pd ? Object.keys(dt.posiciones_distintas).join(", ") : "cada moneda coincide con Binance" },
+        { l: "Real vs modelo (cerrados)", v: sgi(L.real_cerrados_R - L.modelo_cerrados_R, 2) + ' <span class="u">R</span>', d: `real ${sg(L.real_cerrados_R, 1)} R · modelo ${sg(L.modelo_cerrados_R, 1)} R` },
+        { l: "Comisiones + funding", v: sgi(-L.comisiones_usdt + L.funding_usdt, 2), d: `comisiones ${sg(-L.comisiones_usdt, 2)} · funding ${sg(L.funding_usdt, 2)} USDT` },
+        { l: "Cierres forzados (ADL)", v: sgi(L.ajustes_usdt, 2), d: "USDT repartidos a los trades afectados" },
+        { l: "Sin llegar a Binance", v: L.no_ejecutados, d: `trades no ejecutados · ${(L.cerrando || []).length} esperando su orden de cierre` } ]); }
     kpis("k-modelo", [
-      { hero: true, l: "R total cerrado", v: sgi(acum, 2) + ' <span class="u">R</span>', d: `${sg(totU, 0)} USDT con el precio del modelo` },
+      { hero: true, l: "R total cerrado", v: sgi(acum, 2) + ' <span class="u">R</span>', d: `${sg(totU, 0)} USDT ejecutados en Binance (precio, comisión y funding reales)` },
       { l: "R por trade", v: sgi(S.length ? acum / S.length : null, 3), d: `${S.length} trades cerrados` },
       { l: "Acierto", v: S.length ? nf(100 * gan.length / S.length, 0) + " %" : "—", d: `${gan.length} ganadores · ${per.length} perdedores` },
       { l: "Factor de beneficio", v: pf == null ? "—" : nf(pf, 2), d: "R ganado ÷ R perdido" },
@@ -509,8 +522,8 @@ const DIBUJO = {
   operaciones() {
     kpis("k-abiertos", [
       { l: "Trades abiertos", v: AB.length, d: `${nL} LONG · ${nS} SHORT` },
-      { l: "R flotante total", v: sgi(suma(fl, t => t.R_flot), 2), d: "con el último cierre de 1h" },
-      { l: "USDT flotante (modelo)", v: sgi(suma(fl, t => t.usdt_flot), 2) },
+      { l: "R flotante total", v: sgi(suma(fl, t => t.R_flot), 2), d: "real: precio ejecutado y marca de Binance" },
+      { l: "USDT flotante (real)", v: sgi(suma(fl, t => t.usdt_flot), 2), d: `modelo ${sg(suma(AB, t => t.usdt_flot_modelo || 0), 2)}` },
       { l: "En ganancia", v: fl.filter(t => t.R_flot > 0).length, d: `de ${fl.length}` },
       { l: "Riesgo abierto (USDT)", v: nf(riesgoAb, 0), d: `${nf(100 * riesgoAb / (cap || 1), 1)} % del capital` } ]);
     if (!S.length) vacio($("g-hist"), "Sin trades cerrados.");
