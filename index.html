@@ -491,7 +491,7 @@ const DIBUJO = {
     const ahora = Date.now(), cic = (E.ciclos || []).map(x => x.ts), hrs = d => new Set(cic.filter(t => t > ahora - d * 86400000).map(t => Math.floor(t / 3.6e6))).size;
     const h24 = hrs(1), h7 = hrs(7), V = E.verificacion, ch = (V && V.chequeos) || [], fa = ch.filter(x => !x.ok);
     const u = L && L.ultima, pd = u ? Object.keys((u.detalle || {}).posiciones_distintas || {}).length : null;
-    const DS = E.descartes || { por_motivo: {} }, nDesc = Object.values(DS.por_motivo).reduce((a, b) => a + b, 0);
+    const DS = E.descartes || { por_motivo: {}, dias: 7 }, nDesc = Object.values(DS.por_motivo).reduce((a, b) => a + b, 0);
     const col = (txt, ok) => ok ? txt : `<span style="color:var(--neg)">${txt}</span>`;
     kpis("k-salud", [
       { hero: true, l: "Diferencia registro − Binance", v: u ? sgi(-u.residuo, 2) + ' <span class="u">USDT</span>' : "—", d: u ? `Binance ${sg(u.binance, 2)} · registro ${sg(u.registro, 2)} · ${fecha(u.ts)}` : "sin conciliación todavía" },
