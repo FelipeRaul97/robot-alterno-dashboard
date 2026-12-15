@@ -87,6 +87,7 @@
     <button role="tab" data-v="sistema" aria-selected="false">Sistema</button>
     <span class="sep-nav">Estudios</span>
     <button role="tab" data-v="seguimiento" aria-selected="false">Compuerta LONG</button>
+    <button role="tab" data-v="vetos" aria-selected="false">Vetos RSI</button>
     <button role="tab" data-v="exploracion" aria-selected="false">Exploración</button>
     <button role="tab" data-v="carry" aria-selected="false">Carry de funding</button>
   </nav>
@@ -135,6 +136,23 @@
       <div class="sub">btc_d50 = cierre de BTC del día anterior / su SMA50 − 1. La compuerta deja operar LONG los días en que está en +6 % o más (línea discontinua). Hoy no filtra nada en el robot: solo se mide.</div>
       <div class="grafico" id="g-comp"></div>
       <div class="nota" id="n-comp"></div></div>
+  </section>
+
+  <section class="vista" id="v-vetos">
+    <div class="seccion">Vetos por RSI diario de BTC · pre-registrados el 2026-12-15 · en sombra: no filtran nada</div>
+    <div class="kpis" id="k-vetos"></div>
+    <div class="card"><h2>Cómo habrían actuado sobre los trades del robot</h2>
+      <div class="sub">V1 no abre SHORT con el RSI(14) diario de BTC en 70 o más; V3 no abre LONG con el RSI entre 40 y 50 (RSI al cierre del día anterior a la entrada). Se calculan sobre los trades reales desde el arranque; el forward que decide cuenta desde el 16-dic-2026.</div>
+      <div class="tabla-cont"><table id="t-vetos"></table></div></div>
+    <div class="grid-2">
+      <div class="card"><h2>RSI diario de BTC</h2>
+        <div class="sub">Líneas discontinuas: 40 y 50 (zona de V3) y 70 (V1).</div>
+        <div class="grafico" id="g-vetos-rsi"></div></div>
+      <div class="card"><h2>R acumulado: real y con los vetos</h2>
+        <div class="sub">Si las dos líneas coinciden, los vetos no habrían quitado ningún trade cerrado.</div>
+        <div class="grafico" id="g-vetos-curva"></div></div>
+    </div>
+    <div class="nota" id="n-vetos"></div>
   </section>
 
   <section class="vista" id="v-exploracion">
@@ -612,6 +630,40 @@ const DIBUJO = {
       tipFmt: p => `<span class="t">${new Date(p[0]).toISOString().slice(0, 10)}</span><br>btc_d50 <b>${sg(p[1], 1)} %</b><br>${p[1] >= 100 * c.umbral ? "compuerta abierta" : "compuerta cerrada"}` });
     $("n-comp").textContent = "Fuente que decide: el replay del forward (se extiende a mano una vez al mes con forward_candidatas.py extender y luego forward_compuerta.py). " +
       "Los LONG del robot se cuentan solo como contraste. Criterio: con los mínimos cumplidos, R/trade LONG con la compuerta abierta − R/trade de todos con IC90 > 0, y R/trade abierta > 0.";
+  },
+  vetos() {
+    const v = E.vetos_rsi;
+    if (!v) { $("k-vetos").innerHTML = '<div class="kpi"><div class="l">Vetos RSI</div><div class="v">—</div><div class="d">sin datos en este ciclo</div></div>';
+      return vacio($("g-vetos-rsi"), "Sin datos."); }
+    const V = v.vetos || [], mn = v.minimos, cu = v.curva || [], ult = cu.length ? cu[cu.length - 1] : null;
+    const act = V.filter(x => x.activo_hoy).map(x => x.corto);
+    const zona = r => r >= 70 ? "V1 activo" : (r >= 40 && r < 50) ? "V3 activo" : "ningún veto activo";
+    kpis("k-vetos", [
+      { hero: true, l: "RSI de BTC hoy", v: nf(v.rsi_hoy, 1), d: act.length ? `activo hoy: ${act.join(" y ")}` : "ningún veto activo hoy" },
+      ...V.map(x => ({ l: `${x.corto}: ${x.dir} que habría vetado`, v: x.cerr_vetados + x.abiertos_vetaria,
+        d: x.cerr_vetados ? `${x.cerr_vetados} cerrados, R/trade ${sg(x.R_vetados, 2)} · ${x.abiertos_vetaria} abiertos` : `${x.abiertos_vetaria} abiertos · ningún cerrado` })),
+      { l: "R total con los vetos − real", v: ult ? sgi(ult[2] - ult[1], 2) : "—", d: ult ? `USDT ${sg(ult[4] - ult[3], 2)}` : "" },
+      ...V.map(x => ({ l: `${x.corto}: avance del forward`, v: `${x.fwd.vetados} <span class="u">/ ${mn.vetados}</span>`,
+        d: `no vetados ${x.fwd.no_vetados}/${mn.no_vetados} · episodios ${x.fwd.episodios}/${mn.episodios} · ${nf(x.fwd.meses, 1)}/${mn.meses} meses` })) ]);
+    tabla("t-vetos", [
+      { t: "Veto", izq: true, v: x => x.corto, h: x => `<b>${esc(x.corto)}</b> · ${esc(x.veto.split("· ")[1] || x.veto)}` },
+      { t: "Activo hoy", v: x => x.activo_hoy, h: x => x.activo_hoy ? '<span class="estado st-warning"></span>sí' : "no" },
+      { t: "Cerrados vetados", v: x => x.cerr_vetados, h: x => x.cerr_vetados },
+      { t: "R/trade vetados", v: x => x.R_vetados, h: x => sgi(x.R_vetados, 3) },
+      { t: "R/trade no vetados", v: x => x.R_no_vetados, h: x => sgi(x.R_no_vetados, 3) },
+      { t: "R/trade de la dirección", v: x => x.R_dir, h: x => sgi(x.R_dir, 3) },
+      { t: "R vetado (total)", v: x => x.R_vetados_total, h: x => sgi(x.R_vetados_total, 2) },
+      { t: "USDT vetado", v: x => x.usdt_vetados, h: x => sg(x.usdt_vetados, 2) },
+      { t: "Abiertos que vetaría", v: x => x.abiertos_vetaria, h: x => x.abiertos_vetaria },
+      { t: "Prueba histórica", izq: true, h: x => `<span class="det">${esc(x.historico)}</span>` } ], V);
+    const s = v.serie || [], x0 = s.length ? s[0][0] : 0, x1 = s.length ? s[s.length - 1][0] : 0, ref = y => ({ pts: [[x0, y], [x1, y]], color: "--warning", guion: "5 4", ancho: 1.5, nombre: "nivel" });
+    lineas($("g-vetos-rsi"), [{ nombre: "RSI de BTC", pts: s, color: "--long", extra: p => zona(p[1]) }, ref(70), ref(50), ref(40)],
+      { fmt: x => nf(x, 0) });
+    lineas($("g-vetos-curva"), [{ nombre: "Real", pts: cu.map(p => [p[0], p[1]]), color: "--pos", extra: p => { const q = cu.find(c => c[0] === p[0]); return q ? `USDT ${sg(q[3], 2)}` : ""; } },
+      { nombre: "Con V1 y V3", pts: cu.map(p => [p[0], p[2]]), color: "--warning", guion: "6 4", extra: p => { const q = cu.find(c => c[0] === p[0]); return q ? `USDT ${sg(q[4], 2)}` : ""; } }],
+      { fmt: x => sg(x, 1) });
+    $("n-vetos").textContent = "Origen: estudios/PREREG_VETOS_RSI.md y estudios/rsi_vetos.py. Confirmación: con los mínimos cumplidos, R/trade de los vetados < 0 y " +
+      "R/trade vetados − no vetados con IC90 < 0. Si confirma se propone; activarlo es decisión de Felipe. " + (v.descartado || "");
   },
   operaciones() {
     kpis("k-abiertos", [
