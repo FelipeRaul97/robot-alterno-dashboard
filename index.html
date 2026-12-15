@@ -24,6 +24,7 @@
   nav button { background: none; border: 0; color: var(--ink-2); font: inherit; font-weight: 600; padding: 9px 14px; border-bottom: 2px solid transparent; cursor: pointer; white-space: nowrap; }
   nav button[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--ink); }
   nav button:hover { color: var(--ink); }
+  .sep-nav { align-self: center; margin-left: 14px; padding-left: 14px; border-left: 1px solid var(--border); color: var(--ink-2); font-size: 11px; font-weight: 700; letter-spacing: .8px; text-transform: uppercase; white-space: nowrap; }
   main { max-width: 1400px; margin: 0 auto; padding: 20px 24px 60px; }
   .vista { display: none; } .vista.activa { display: grid; gap: 18px; }
   .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 18px; }
@@ -81,12 +82,13 @@
   </div>
   <nav role="tablist">
     <button role="tab" data-v="resumen" aria-selected="true">Resumen</button>
-    <button role="tab" data-v="candidatas" aria-selected="false">Candidatas</button>
-    <button role="tab" data-v="seguimiento" aria-selected="false">Seguimiento</button>
-    <button role="tab" data-v="exploracion" aria-selected="false">Exploración</button>
     <button role="tab" data-v="operaciones" aria-selected="false">Operaciones</button>
-    <button role="tab" data-v="carry" aria-selected="false">Carry de funding</button>
+    <button role="tab" data-v="candidatas" aria-selected="false">Candidatas</button>
     <button role="tab" data-v="sistema" aria-selected="false">Sistema</button>
+    <span class="sep-nav">Estudios</span>
+    <button role="tab" data-v="seguimiento" aria-selected="false">Compuerta LONG</button>
+    <button role="tab" data-v="exploracion" aria-selected="false">Exploración</button>
+    <button role="tab" data-v="carry" aria-selected="false">Carry de funding</button>
   </nav>
 </header>
 <main>
@@ -94,24 +96,30 @@
     <div class="seccion">Cuenta real · Binance testnet</div>
     <div class="kpis" id="k-real"></div>
     <div class="card"><h2>Resultado real de la cuenta</h2>
-      <div class="sub">Saldo + no realizado − saldo inicial (2026-11-19), en USDT. Una lectura por ciclo horario.</div>
-      <div class="grafico" id="g-real"></div></div>
-    <div class="seccion">Conciliación · registro del robot contra la cuenta de Binance</div>
-    <div class="kpis" id="k-libro"></div>
-    <div class="kpis" id="k-desglose" style="margin-top:12px"></div>
-    <div class="seccion">Registro · resultado EJECUTADO en Binance por trade (R = 3·ATR 1h a la entrada)</div>
+      <div class="sub">USDT sobre el saldo inicial del 2026-11-19. Realizado: el historial de ingresos de Binance, hora a hora. Con no realizado: una lectura por ciclo horario, desde el 2026-12-08.</div>
+      <div class="grafico" id="g-real"></div>
+      <div class="leyenda"><span><i style="background:var(--pos)"></i>con no realizado</span><span><i style="background:var(--ink-2)"></i>realizado (saldo)</span></div></div>
+    <div class="seccion">Salud · robot y enlace con Binance</div>
+    <div class="kpis" id="k-salud"></div>
+    <div class="seccion">Estrategia · resultado ejecutado en Binance por trade (R = 3·ATR 1h a la entrada)</div>
     <div class="kpis" id="k-modelo"></div>
+    <div class="grid-2">
+      <div class="card"><h2>Por dirección</h2><div class="sub">R medio por trade de los cerrados · N = trades.</div><div class="grafico" id="g-dir"></div></div>
+      <div class="card"><h2>Exposición abierta en Binance</h2><div class="sub">Nocional de las posiciones a precio de marca, en USDT.</div><div class="grafico" id="g-expo"></div></div>
+    </div>
     <div class="grid-2">
       <div class="card"><h2>R acumulado</h2><div class="sub">Suma del R real de los trades cerrados, en el orden en que Binance los cerró.</div><div class="grafico" id="g-curva"></div></div>
       <div class="card"><h2>Caída desde el máximo</h2><div class="sub">Cuánto R se devolvió desde el último máximo de la curva.</div><div class="grafico" id="g-dd"></div></div>
     </div>
     <div class="card"><h2>R por día</h2><div class="sub">Suma del R real de los trades cerrados cada día (UTC, hora del cierre en Binance).</div><div class="grafico" id="g-dia"></div>
       <div class="leyenda"><span><i style="background:var(--pos)"></i>día positivo</span><span><i style="background:var(--neg)"></i>día negativo</span></div></div>
-    <div class="grid-3">
+    <div class="grid-2">
       <div class="card"><h2>R total por candidata</h2><div class="sub">Cerrados del forward · N = trades.</div><div class="grafico" id="g-cand"></div></div>
-      <div class="card"><h2>Por dirección</h2><div class="sub">R medio por trade · N = trades.</div><div class="grafico" id="g-dir"></div></div>
       <div class="card"><h2>Por motivo de salida</h2><div class="sub">R medio por trade · N = trades.</div><div class="grafico" id="g-motivo"></div></div>
     </div>
+    <div class="seccion">Ejecución · registro del robot contra el modelo y contra Binance</div>
+    <div class="kpis" id="k-libro"></div>
+    <div class="kpis" id="k-desglose" style="margin-top:12px"></div>
   </section>
 
   <section class="vista" id="v-candidatas">
@@ -151,6 +159,8 @@
       <div class="card"><h2>Distribución del R de los cerrados</h2><div class="sub">Trades por tramo de 0,5 R.</div><div class="grafico" id="g-hist"></div></div>
       <div class="card"><h2>R flotante de los abiertos</h2><div class="sub">Un punto por trade, según su fecha de entrada.</div><div class="grafico" id="g-flot"></div></div>
     </div>
+    <div class="card"><h2>Señales no abiertas</h2><div class="sub" id="s-desc"></div>
+      <div class="tabla-cont"><table id="t-desc"></table></div></div>
     <div class="card"><h2>Trades cerrados</h2>
       <div class="filtros"><select id="f-ce-cand"></select><select id="f-ce-dir"><option value="">Ambas direcciones</option><option value="1">LONG</option><option value="-1">SHORT</option></select>
         <select id="f-ce-mot"></select><input type="search" id="f-ce-sym" placeholder="Moneda…"></div>
@@ -174,7 +184,7 @@
       <div class="card"><h2>Alertas de los últimos 7 días</h2><div class="tabla-cont"><table id="t-alt-tipo"></table></div></div>
       <div class="card"><h2>Posiciones en Binance</h2><div class="sub">Modo Hedge: cada moneda tiene una pata LONG y una SHORT; cada pata es la suma de los trades abiertos de esa dirección.</div><div class="tabla-cont"><table id="t-pos"></table></div></div>
     </div>
-    <div class="card"><h2>Últimas alertas</h2><div class="tabla-cont"><table id="t-alt"></table></div></div>
+    <div class="card"><h2>Últimas alertas</h2><div class="sub">Las alertas iguales seguidas se agrupan en una fila.</div><div class="tabla-cont"><table id="t-alt"></table></div></div>
     <div class="card"><h2>Órdenes recientes</h2><div class="tabla-cont"><table id="t-ord"></table></div></div>
   </section>
 </main>
@@ -219,10 +229,43 @@ function ejeY(svg, W, H, mn, mx, M, fmt) { const t = ticks(mn, mx, 4); mn = Math
   t.forEach(v => { add(svg, "line", { x1: M.l, x2: W - M.r, y1: Y(v), y2: Y(v), stroke: css(v === 0 ? "--axis" : "--grid"), "stroke-width": 1 });
     add(svg, "text", { x: M.l - 8, y: Y(v) + 4, "text-anchor": "end" }).textContent = fmt(v); });
   return Y; }
-function ejeXTiempo(svg, x0, x1, X, H, M) { const n = Math.max(2, Math.min(8, Math.floor((X(x1) - X(x0)) / 90)));
-  for (let i = 0; i <= n; i++) { const t = x0 + (x1 - x0) * i / n;
-    add(svg, "text", { x: X(t), y: H - M.b + 18, "text-anchor": i === 0 ? "start" : i === n ? "end" : "middle" }).textContent =
-      (x1 - x0 < 3 * 86400000 ? dia(t) + " " + new Date(t).toISOString().slice(11, 16) : dia(t)); } }
+function ejeXTiempo(svg, x0, x1, X, H, M) { const n = Math.max(2, Math.min(8, Math.floor((X(x1) - X(x0)) / 90))), D = 86400000;
+  if (x1 - x0 < 3 * D) { for (let i = 0; i <= n; i++) { const t = x0 + (x1 - x0) * i / n;
+      add(svg, "text", { x: X(t), y: H - M.b + 18, "text-anchor": i === 0 ? "start" : i === n ? "end" : "middle" }).textContent = dia(t) + " " + new Date(t).toISOString().slice(11, 16); }
+    return; }
+  const paso = Math.max(1, Math.ceil((x1 - x0) / D / n)) * D;          // una marca cada k días, a las 00:00 UTC
+  for (let t = Math.ceil(x0 / D) * D; t <= x1; t += paso) {
+    add(svg, "line", { x1: X(t), x2: X(t), y1: H - M.b, y2: H - M.b + 4, stroke: css("--axis") });
+    add(svg, "text", { x: X(t), y: H - M.b + 18, "text-anchor": "middle" }).textContent = dia(t); } }
+
+/* varias líneas en el tiempo con una sola cruz: el tooltip da el valor de cada serie en esa hora */
+function lineas(el, series, { fmt = v => nf(v, 2), H = 260 } = {}) {
+  series = series.filter(s => s.pts && s.pts.length > 1);
+  if (!series.length) return vacio(el, "Se dibuja con 2 o más lecturas.");
+  const { svg, W } = lienzo(el, H), M = { l: 58, r: 16, t: 14, b: 28 }, todos = series.flatMap(s => s.pts);
+  const x0 = Math.min(...todos.map(p => p[0])), x1 = Math.max(...todos.map(p => p[0])), X = t => M.l + (W - M.l - M.r) * (t - x0) / ((x1 - x0) || 1);
+  const ys = todos.map(p => p[1]), Y = ejeY(svg, W, H, Math.min(0, ...ys), Math.max(0, ...ys), M, fmt);
+  ejeXTiempo(svg, x0, x1, X, H, M);
+  series.forEach(s => { const d = s.pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join("");
+    if (s.area) add(svg, "path", { d: d + `L${X(s.pts[s.pts.length - 1][0])},${Y(0)}L${X(s.pts[0][0])},${Y(0)}Z`, fill: css(s.color), opacity: .16 });
+    add(svg, "path", { d, fill: "none", stroke: css(s.color), "stroke-width": s.ancho || 2, "stroke-linejoin": "round", "stroke-dasharray": s.guion || "" }); });
+  const u = series[0].pts[series[0].pts.length - 1];
+  add(svg, "circle", { cx: X(u[0]), cy: Y(u[1]), r: 4, fill: css(series[0].color), stroke: css("--surface"), "stroke-width": 2 });
+  add(svg, "text", { x: X(u[0]) - 8, y: Y(u[1]) - 9, "text-anchor": "end", fill: css("--ink") }).textContent = fmt(u[1]);
+  const vl = add(svg, "line", { y1: M.t, y2: H - M.b, stroke: css("--axis"), "stroke-dasharray": "3 3", visibility: "hidden" });
+  const dots = series.map(s => add(svg, "circle", { r: 4, fill: css(s.color), stroke: css("--surface"), "stroke-width": 2, visibility: "hidden" }));
+  const cerca = (pts, t) => { let lo = 0, hi = pts.length - 1; if (t <= pts[0][0]) return 0; if (t >= pts[hi][0]) return hi;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (pts[m][0] < t) lo = m; else hi = m; } return t - pts[lo][0] < pts[hi][0] - t ? lo : hi; };
+  const caja = add(svg, "rect", { x: M.l, y: M.t, width: W - M.l - M.r, height: H - M.t - M.b, fill: "transparent" });
+  caja.addEventListener("mousemove", ev => { const r = svg.getBoundingClientRect(), t = x0 + ((ev.clientX - r.left) * W / r.width - M.l) / (W - M.l - M.r) * (x1 - x0);
+    vl.setAttribute("x1", X(t)); vl.setAttribute("x2", X(t)); vl.setAttribute("visibility", "visible"); const filas = [];
+    series.forEach((s, k) => { const fuera = t < s.pts[0][0] - 3.6e6 || t > s.pts[s.pts.length - 1][0] + 3.6e6;
+      if (fuera) { dots[k].setAttribute("visibility", "hidden"); return; } const p = s.pts[cerca(s.pts, t)];
+      dots[k].setAttribute("cx", X(p[0])); dots[k].setAttribute("cy", Y(p[1])); dots[k].setAttribute("visibility", "visible");
+      filas.push(`${esc(s.nombre)} <b>${fmt(p[1])}</b>` + (s.extra ? `<br><span class="t">${s.extra(p)}</span>` : "")); });
+    showTip(ev, `<span class="t">${fecha(t)}</span><br>` + (filas.join("<br>") || '<span class="t">sin lectura</span>')); });
+  caja.addEventListener("mouseleave", () => { vl.setAttribute("visibility", "hidden"); dots.forEach(d => d.setAttribute("visibility", "hidden")); hideTip(); });
+}
 
 /* línea en el tiempo con cruz + tooltip (una serie: el título la nombra, sin leyenda) */
 function linea(el, pts, { fmt = v => nf(v, 2), tipFmt, area = false, color = "--pos", H = 240, umbral = null } = {}) {
@@ -393,11 +436,31 @@ function tablas() {
   tabla("t-alt-tipo", [
     { t: "Tipo", izq: true, v: x => x.tipo, h: x => esc(x.tipo) }, { t: "Cantidad", v: x => x.n, h: x => x.n }, { t: "Última", v: x => x.ultima, h: x => fecha(x.ultima) } ], E.alertas_por_tipo || [], { orden: 1 });
   tabla("t-pos", [
-    { t: "Moneda", izq: true, v: x => x[0], h: x => esc(x[0]) }, { t: "Dir", izq: true, v: x => x[1], h: x => dirH(x[1]) }, { t: "Cantidad", v: x => Math.abs(x[1]), h: x => nf(x[1], 6) } ],
-    Object.entries(E.posiciones_binance || {}).filter(([, v]) => v), { orden: 0 });
+    { t: "Moneda", izq: true, v: x => x.sym, h: x => esc(x.sym) }, { t: "Dir", izq: true, v: x => x.s, h: x => dirH(x.s) },
+    { t: "Cantidad", v: x => Math.abs(x.amt), h: x => nf(Math.abs(x.amt), 6) } ],
+    Object.entries(E.posiciones_binance || {}).filter(([, v]) => v).map(([k, v]) => { const [sym, lado] = k.split(" ");
+      return { sym, amt: v, s: lado ? (lado === "LONG" ? 1 : -1) : Math.sign(v) }; }), { orden: 0 });
+  // alertas iguales seguidas (mismo tipo y detalle sin números variables) → una fila con su cantidad
+  const clave = a => a.tipo + "|" + String(a.detalle).replace(/\d+(\.\d+)?/g, "#").slice(0, 160), AG = [];
+  (E.alertas || []).forEach(a => { const u = AG[AG.length - 1];
+    if (u && u.clave === clave(a)) { u.n++; u.primera = a.ts; } else AG.push({ ...a, clave: clave(a), n: 1, primera: a.ts }); });
   tabla("t-alt", [
-    { t: "Hora", v: a => a.ts, h: a => fecha(a.ts) }, { t: "Tipo", izq: true, v: a => a.tipo, h: a => esc(a.tipo) },
-    { t: "Detalle", izq: true, h: a => `<div class="det">${esc(String(a.detalle).slice(0, 300))}</div>` } ], E.alertas || [], { orden: 0 });
+    { t: "Última", v: a => a.ts, h: a => fecha(a.ts) }, { t: "Tipo", izq: true, v: a => a.tipo, h: a => esc(a.tipo) },
+    { t: "Veces", v: a => a.n, h: a => a.n },
+    { t: "Primera", v: a => a.primera, h: a => a.n > 1 ? fecha(a.primera) : "" },
+    { t: "Detalle", izq: true, h: a => `<div class="det">${esc(String(a.detalle).slice(0, 300))}</div>` } ], AG, { orden: 0 });
+  const DS = E.descartes || { por_motivo: {}, ultimas: [], dias: 7 }, MOT = { bajo_minimo: "bajo la orden mínima de Binance", tarde: "llegó tarde (> retraso máximo)",
+    resuelta: "la figura ya se resolvió al llegar", sin_mercado: "moneda sin mercado en Binance" };
+  $("s-desc").textContent = `Señales detectadas que el robot no abrió, una fila por señal, últimos ${DS.dias} días: ` +
+    (Object.entries(DS.por_motivo).map(([k, v]) => `${v} ${MOT[k] || k}`).join(" · ") || "ninguna") + ". «Veces» = ciclos en que se volvió a ver.";
+  tabla("t-desc", [
+    { t: "Candidata", izq: true, v: x => x.candidata, h: x => esc(x.candidata) },
+    { t: "Moneda", izq: true, v: x => x.sym, h: x => esc(x.sym) },
+    { t: "Dir", izq: true, v: x => x.s, h: x => dirH(x.s) },
+    { t: "Señal", v: x => x.entry_ts, h: x => fecha(x.entry_ts) },
+    { t: "Motivo", izq: true, v: x => x.motivo, h: x => esc(MOT[x.motivo] || x.motivo) },
+    { t: "Veces", v: x => x.veces, h: x => x.veces },
+    { t: "Última vez", v: x => x.ultimo_ts, h: x => fecha(x.ultimo_ts) } ], DS.ultimas, { orden: 6 });
   tabla("t-ord", [
     { t: "Hora", v: o => o.ts, h: o => fecha(o.ts) }, { t: "Moneda", izq: true, v: o => o.sym, h: o => esc(o.sym) }, { t: "Lado", izq: true, v: o => o.side, h: o => esc(o.side) },
     { t: "Cantidad", h: o => nf(o.qty, 6) }, { t: "Objetivo", h: o => nf(o.objetivo, 6) }, { t: "Previo", h: o => nf(o.previo, 6) },
@@ -407,41 +470,52 @@ function tablas() {
 /* ───────────── KPIs y gráficos por pestaña (se redibujan al mostrarla o al cambiar el ancho) ───────────── */
 const DIBUJO = {
   resumen() {
-    const k = E.cuenta_binance;
+    const k = E.cuenta_binance, s0 = E.saldo_inicial || cap, I = E.ingresos, L = E.libro, tot = (I && I.tot) || {};
+    const comB = tot.COMMISSION || 0, funB = tot.FUNDING_FEE || 0;
     if (!k) $("k-real").innerHTML = '<div class="kpi"><div class="l">Cuenta</div><div class="v">—</div><div class="d">sin lecturas todavía</div></div>';
-    else { const s0 = E.saldo_inicial || cap, eq = k.saldo + k.no_realizado, res = eq - s0;
+    else { const eq = k.saldo + k.no_realizado, res = eq - s0;
       kpis("k-real", [
-        { hero: true, l: "Resultado real de la cuenta", v: sgi(res, 2) + ' <span class="u">USDT</span>', d: `${sg(100 * res / s0, 2)} % sobre el saldo inicial de ${nf(s0, 2)} USDT (2026-11-19) · cuenta en ${E.modo_posicion === "hedge" ? "Hedge" : "One-Way"}` },
+        { hero: true, l: "Resultado real de la cuenta", v: sgi(res, 2) + ' <span class="u">USDT</span>', d: `${sg(100 * res / s0, 2)} % sobre el saldo inicial de ${nf(s0, 2)} USDT (2026-11-19) · cuenta en ${E.modo_posicion === "hedge" ? "Hedge" : "One-Way"} · leído ${fecha(k.ts)}` },
         { l: "Saldo (USDT)", v: nf(k.saldo, 2), d: "realizado" },
         { l: "No realizado (USDT)", v: sgi(k.no_realizado, 2), d: `${k.posiciones} posiciones abiertas` },
         { l: "Valor de la cuenta", v: nf(eq, 2), d: "saldo + no realizado" },
-        { l: "Leído", v: `<span style="font-size:16px">${fecha(k.ts)}</span>` } ]); }
-    const H = E.cuenta_hist || [];
-    const s0 = E.saldo_inicial || cap;
-    linea($("g-real"), H.map(r => [r[0], r[1] + r[2] - s0]), { area: true, fmt: v => sg(v, 0),
-      tipFmt: (p, i) => `<span class="t">${fecha(p[0])}</span><br>Resultado <b>${sg(p[1], 2)} USDT</b> (${sg(100 * p[1] / s0, 2)} %)<br><span class="t">saldo ${nf(H[i][1], 2)} · no realizado ${sg(H[i][2], 2)}</span>` });
-    const L = E.libro;
-    if (!L || !L.desglose) $("k-desglose").innerHTML = "";
-    if (!L || !L.ultima) $("k-libro").innerHTML = '<div class="kpi"><div class="l">Libro de ejecución</div><div class="v">—</div><div class="d">sin conciliación todavía</div></div>';
-    else { const u = L.ultima, dt = u.detalle || {}, pd = Object.keys(dt.posiciones_distintas || {}).length;
+        { l: "Comisiones + funding", v: I ? sgi(comB + funB, 2) : "—",
+          d: I ? `según Binance: comisiones ${sg(comB, 2)} · funding ${sg(funB, 2)}` + (L ? ` · ${sg(-L.comisiones_usdt + L.funding_usdt, 2)} de los trades, ${sg(comB + funB + L.comisiones_usdt - L.funding_usdt, 2)} fuera de trades` : "") : "sin historial de ingresos" } ]); }
+    const H = E.cuenta_hist || [], SA = (I && I.saldo) || [];
+    lineas($("g-real"), [
+      { nombre: "con no realizado", color: "--pos", area: true, pts: H.map(r => [r[0], r[1] + r[2] - s0]),
+        extra: p => { const r = H.find(x => x[0] === p[0]); return r ? `saldo ${nf(r[1], 2)} · no realizado ${sg(r[2], 2)}` : ""; } },
+      { nombre: "realizado (saldo)", color: "--ink-2", ancho: 1.5, pts: SA.map(r => [r[0], r[1] - s0]) } ], { fmt: v => sg(v, 0) });
+
+    // salud: el robot corre y su registro coincide con Binance
+    const ahora = Date.now(), cic = (E.ciclos || []).map(x => x.ts), hrs = d => new Set(cic.filter(t => t > ahora - d * 86400000).map(t => Math.floor(t / 3.6e6))).size;
+    const h24 = hrs(1), h7 = hrs(7), V = E.verificacion, ch = (V && V.chequeos) || [], fa = ch.filter(x => !x.ok);
+    const u = L && L.ultima, pd = u ? Object.keys((u.detalle || {}).posiciones_distintas || {}).length : null;
+    const DS = E.descartes || { por_motivo: {} }, nDesc = Object.values(DS.por_motivo).reduce((a, b) => a + b, 0);
+    const col = (txt, ok) => ok ? txt : `<span style="color:var(--neg)">${txt}</span>`;
+    kpis("k-salud", [
+      { hero: true, l: "Diferencia registro − Binance", v: u ? sgi(-u.residuo, 2) + ' <span class="u">USDT</span>' : "—", d: u ? `Binance ${sg(u.binance, 2)} · registro ${sg(u.registro, 2)} · ${fecha(u.ts)}` : "sin conciliación todavía" },
+      { l: "Posiciones distintas", v: pd == null ? "—" : col(pd, !pd), d: pd ? Object.keys(u.detalle.posiciones_distintas).join(", ") : "cada pata coincide con Binance" },
+      { l: "Enlace con Binance", v: !V ? "—" : fa.length ? col(`${fa.length} fallan`, false) : `${ch.length}/${ch.length} OK`,
+        d: !V ? "sin verificación todavía" : (fa.length ? fa.map(x => `${x.nombre}: ${x.casos}`).join(" · ") : "modo, posiciones, TP/SL, SL por trade, órdenes, pendientes, estados, conciliación") + ` · ${fecha(V.ts)}` },
+      { l: "Horas con ciclo", v: col(`${nf(100 * h24 / 24, 0)} %`, h24 >= 22), d: `últimas 24 h (${h24}/24) · 7 días ${nf(100 * h7 / 168, 0)} % (${h7}/168)` },
+      { l: "Señales no abiertas", v: col(nDesc, !nDesc), d: nDesc ? `${DS.dias} días · ` + Object.entries(DS.por_motivo).map(([m, n]) => `${n} ${{ bajo_minimo: "bajo el mínimo", tarde: "tarde", resuelta: "ya resueltas", sin_mercado: "sin mercado" }[m] || m}`).join(" · ") + " · detalle en Operaciones" : `últimos ${DS.dias} días` } ]);
+
+    // ejecución: real contra modelo, ADL, no ejecutados y desglose del registro
+    if (!L || !u) { $("k-libro").innerHTML = '<div class="kpi"><div class="l">Libro de ejecución</div><div class="v">—</div><div class="d">sin conciliación todavía</div></div>'; $("k-desglose").innerHTML = ""; }
+    else {
       kpis("k-libro", [
-        { hero: true, l: "Diferencia registro − Binance", v: sgi(-u.residuo, 2) + ' <span class="u">USDT</span>', d: `Binance ${sg(u.binance, 2)} · registro ${sg(u.registro, 2)} · ${fecha(u.ts)}` },
-        { l: "Posiciones distintas", v: pd, d: pd ? Object.keys(dt.posiciones_distintas).join(", ") : "cada moneda coincide con Binance" },
-        (() => { const V = E.verificacion, ch = (V && V.chequeos) || [], f = ch.filter(x => !x.ok);
-          return { l: "Enlace con Binance", v: !V ? "—" : f.length ? `<span style="color:var(--neg)">${f.length} fallan</span>` : `${ch.length}/${ch.length} OK`,
-                   d: !V ? "sin verificación todavía" : (f.length ? f.map(x => `${x.nombre}: ${x.casos}`).join(" · ") : "modo, posiciones, TP/SL, SL por trade, órdenes, pendientes, estados, conciliación") + ` · ${fecha(V ? V.ts : null)}` }; })(),
         { l: "Real vs modelo (cerrados)", v: sgi(L.real_cerrados_R - L.modelo_cerrados_R, 2) + ' <span class="u">R</span>', d: `real ${sg(L.real_cerrados_R, 1)} R · modelo ${sg(L.modelo_cerrados_R, 1)} R` },
-        { l: "Comisiones + funding", v: sgi(-L.comisiones_usdt + L.funding_usdt, 2), d: `comisiones ${sg(-L.comisiones_usdt, 2)} · funding ${sg(L.funding_usdt, 2)} USDT` },
         { l: "Cierres forzados (ADL)", v: sgi(L.ajustes_usdt, 2), d: "USDT repartidos a los trades afectados" },
         { l: "Sin llegar a Binance", v: L.no_ejecutados, d: `trades no ejecutados · ${(L.cerrando || []).length} esperando su orden de cierre` } ]);
       const D = L.desglose;
-      if (D) { const st = D.sin_trade || {}, nombres = { transicion: "paso a Hedge", restos: "redondeos y restos bajo el mínimo", adl: "ADL no repartido" };
+      if (D) { const st = D.sin_trade || {}, nombres = { transicion: "paso a Hedge", restos: "redondeos y restos", adl: "ADL no repartido" };
         kpis("k-desglose", [
-          { hero: true, l: "Resultado del registro por origen", v: sgi(D.trades_cerrados + D.trades_abiertos + D.anulados_ejecutados + D.sin_trade_total, 2) + ' <span class="u">USDT</span>', d: `suma de las tarjetas siguientes · Binance ${sg(u.binance, 2)} (diferencia arriba)` },
-          { l: "Trades cerrados", v: sgi(D.trades_cerrados, 2), d: "resultado real de los trades del sistema ya cerrados en Binance" },
+          { hero: true, l: "Resultado del registro por origen", v: sgi(D.trades_cerrados + D.trades_abiertos + D.anulados_ejecutados + D.sin_trade_total, 2) + ' <span class="u">USDT</span>', d: `suma de las tarjetas siguientes · Binance ${sg(u.binance, 2)}` },
+          { l: "Trades cerrados", v: sgi(D.trades_cerrados, 2), d: "resultado real de los trades ya cerrados en Binance" },
           { l: "Trades abiertos", v: sgi(D.trades_abiertos, 2), d: "flotante real a precio de marca" },
-          { l: "Anulados ejecutados", v: sgi(D.anulados_ejecutados, 2), d: "trades anulados en el registro que sí llegaron a Binance" },
-          ...Object.entries(st).map(([k, v]) => ({ l: "Sin trade · " + (nombres[k] || k), v: sgi(v, 2), d: "fills que no pertenecen a ningún trade" })) ]); } }
+          { l: "Anulados ejecutados", v: sgi(D.anulados_ejecutados, 2), d: "anulados en el registro que sí llegaron a Binance" },
+          { l: "Fuera de trades", v: sgi(D.sin_trade_total, 2), d: Object.entries(st).filter(([, v]) => Math.abs(v) >= 0.005).map(([k, v]) => `${nombres[k] || k} ${sg(v, 2)}`).join(" · ") || "fills que no pertenecen a ningún trade" } ]); } }
     kpis("k-modelo", [
       { hero: true, l: "R total cerrado", v: sgi(acum, 2) + ' <span class="u">R</span>', d: `${sg(totU, 0)} USDT ejecutados en Binance (precio, comisión y funding reales)` },
       { l: "R por trade", v: sgi(S.length ? acum / S.length : null, 3), d: `${S.length} trades cerrados` },
@@ -461,6 +535,12 @@ const DIBUJO = {
     const mdir = grupo(S, t => t.s);
     barrasH($("g-dir"), [1, -1].filter(s => mdir.has(s)).map(s => { const ts = mdir.get(s); return { label: s > 0 ? "LONG" : "SHORT", v: suma(ts, t => t.R) / ts.length, n: ts.length, tot: suma(ts, t => t.R), s }; }),
       { fmt: v => sg(v, 3), sub: i => `N ${i.n}`, colorFn: i => css(i.s > 0 ? "--long" : "--short"), tipFmt: i => `<b>${i.label}</b><br>${sg(i.v, 3)} R/trade en ${i.n} trades<br><span class="t">total ${sg(i.tot, 2)} R</span>` });
+    const X_ = E.exposicion;
+    if (!X_) vacio($("g-expo"), "Sin posiciones leídas.");
+    else barrasH($("g-expo"), [{ label: "LONG", v: X_.long_usdt, n: X_.patas_long, s: 1 }, { label: "SHORT", v: X_.short_usdt, n: X_.patas_short, s: -1 }],
+      { fmt: v => nf(v, 0), sub: i => `${i.n} patas · ${nf(100 * i.v / (X_.bruto_usdt || 1), 0)} %`, colorFn: i => css(i.s > 0 ? "--long" : "--short"),
+        tipFmt: i => `<b>${i.label}</b><br>${nf(i.v, 2)} USDT en ${i.n} patas<br><span class="t">neto ${sg(X_.neto_usdt, 0)} USDT · bruto ${nf(X_.bruto_usdt, 0)} · ${nf(X_.bruto_usdt / (s0 || 1), 2)}× el saldo inicial</span>` });
+    $("g-expo").insertAdjacentHTML("beforeend", X_ ? `<div class="nota" style="margin-top:6px">Neto ${sg(X_.neto_usdt, 0)} USDT (${X_.neto_usdt < 0 ? "corto" : "largo"}) · bruto ${nf(X_.bruto_usdt, 0)} USDT = ${nf(X_.bruto_usdt / (s0 || 1), 2)}× el saldo inicial</div>` : "");
     const mm = grupo(S, t => t.mot);
     barrasH($("g-motivo"), [...mm.entries()].map(([k, ts]) => ({ label: k, v: suma(ts, t => t.R) / ts.length, n: ts.length })).sort((a, b) => b.n - a.n),
       { fmt: v => sg(v, 2), sub: i => `N ${i.n}`, tipFmt: i => `<b>${esc(i.label)}</b><br>${sg(i.v, 3)} R/trade · ${i.n} trades (${nf(100 * i.n / S.length, 0)} %)` });
