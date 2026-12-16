@@ -87,7 +87,7 @@
     <button role="tab" data-v="sistema" aria-selected="false">Sistema</button>
     <span class="sep-nav">Estudios</span>
     <button role="tab" data-v="seguimiento" aria-selected="false">Compuerta LONG</button>
-    <button role="tab" data-v="vetos" aria-selected="false">Vetos RSI</button>
+    <button role="tab" data-v="vetos" aria-selected="false">Vetos</button>
     <button role="tab" data-v="exploracion" aria-selected="false">Exploración</button>
     <button role="tab" data-v="carry" aria-selected="false">Carry de funding</button>
   </nav>
@@ -139,15 +139,18 @@
   </section>
 
   <section class="vista" id="v-vetos">
-    <div class="seccion">Vetos por RSI diario de BTC · pre-registrados el 2026-12-15 · en sombra: no filtran nada</div>
+    <div class="seccion">Vetos pre-registrados · V1 y V3 (RSI de BTC) el 2026-12-15, V4 (libro SHORT) el 2026-12-16 · en sombra: no filtran nada</div>
     <div class="kpis" id="k-vetos"></div>
     <div class="card"><h2>Cómo habrían actuado sobre los trades del robot</h2>
-      <div class="sub">V1 no abre SHORT con el RSI(14) diario de BTC en 70 o más; V3 no abre LONG con el RSI entre 40 y 50 (RSI al cierre del día anterior a la entrada). Se calculan sobre los trades reales desde el arranque; el forward que decide cuenta desde el 16-dic-2026.</div>
+      <div class="sub">V1 no abre SHORT con el RSI(14) diario de BTC en 70 o más; V3 no abre LONG con el RSI entre 40 y 50 (RSI al cierre del día anterior a la entrada). V4 no abre LONG si los SHORT del robot cerrados en los 30 días anteriores rinden más de +0,5 R de media (con 10 o más). Se calculan sobre los trades reales desde el arranque; el forward que decide cuenta desde el 16-dic (V1, V3) y el 17-dic-2026 (V4).</div>
       <div class="tabla-cont"><table id="t-vetos"></table></div></div>
     <div class="grid-2">
       <div class="card"><h2>RSI diario de BTC</h2>
         <div class="sub">Líneas discontinuas: 40 y 50 (zona de V3) y 70 (V1).</div>
         <div class="grafico" id="g-vetos-rsi"></div></div>
+      <div class="card"><h2>Libro SHORT del robot (V4)</h2>
+        <div class="sub">R medio de los SHORT cerrados en los 30 días anteriores. Por encima de la línea discontinua (+0,5 R, con 10 o más) V4 vetaría los LONG.</div>
+        <div class="grafico" id="g-vetos-v4"></div></div>
       <div class="card"><h2>R acumulado: real y con los vetos</h2>
         <div class="sub">Si las dos líneas coinciden, los vetos no habrían quitado ningún trade cerrado.</div>
         <div class="grafico" id="g-vetos-curva"></div></div>
@@ -637,9 +640,10 @@ const DIBUJO = {
       return vacio($("g-vetos-rsi"), "Sin datos."); }
     const V = v.vetos || [], mn = v.minimos, cu = v.curva || [], ult = cu.length ? cu[cu.length - 1] : null;
     const act = V.filter(x => x.activo_hoy).map(x => x.corto);
+    const V4 = V.find(x => x.corto === "V4");
     const zona = r => r >= 70 ? "V1 activo" : (r >= 40 && r < 50) ? "V3 activo" : "ningún veto activo";
     kpis("k-vetos", [
-      { hero: true, l: "RSI de BTC hoy", v: nf(v.rsi_hoy, 1), d: act.length ? `activo hoy: ${act.join(" y ")}` : "ningún veto activo hoy" },
+      { hero: true, l: "Vetos activos hoy", v: act.length ? act.join(" · ") : "ninguno", d: `RSI de BTC ${nf(v.rsi_hoy, 1)}` + (V4 ? ` · libro SHORT 30 d ${sg(V4.senal_hoy, 2)} R (${V4.n_hoy} cerrados)` : "") },
       ...V.map(x => ({ l: `${x.corto}: ${x.dir} que habría vetado`, v: x.cerr_vetados + x.abiertos_vetaria,
         d: x.cerr_vetados ? `${x.cerr_vetados} cerrados, R/trade ${sg(x.R_vetados, 2)} · ${x.abiertos_vetaria} abiertos` : `${x.abiertos_vetaria} abiertos · ningún cerrado` })),
       { l: "R total con los vetos − real", v: ult ? sgi(ult[2] - ult[1], 2) : "—", d: ult ? `USDT ${sg(ult[4] - ult[3], 2)}` : "" },
@@ -660,9 +664,13 @@ const DIBUJO = {
     lineas($("g-vetos-rsi"), [{ nombre: "RSI de BTC", pts: s, color: "--long", extra: p => zona(p[1]) }, ref(70), ref(50), ref(40)],
       { fmt: x => nf(x, 0) });
     lineas($("g-vetos-curva"), [{ nombre: "Real", pts: cu.map(p => [p[0], p[1]]), color: "--pos", extra: p => { const q = cu.find(c => c[0] === p[0]); return q ? `USDT ${sg(q[3], 2)}` : ""; } },
-      { nombre: "Con V1 y V3", pts: cu.map(p => [p[0], p[2]]), color: "--warning", guion: "6 4", extra: p => { const q = cu.find(c => c[0] === p[0]); return q ? `USDT ${sg(q[4], 2)}` : ""; } }],
+      { nombre: "Con los vetos", pts: cu.map(p => [p[0], p[2]]), color: "--warning", guion: "6 4", extra: p => { const q = cu.find(c => c[0] === p[0]); return q ? `USDT ${sg(q[4], 2)}` : ""; } }],
       { fmt: x => sg(x, 1) });
-    $("n-vetos").textContent = "Origen: estudios/PREREG_VETOS_RSI.md y estudios/rsi_vetos.py. Confirmación: con los mínimos cumplidos, R/trade de los vetados < 0 y " +
+    const s4 = (v.serie_v4 || []).filter(p => p[1] != null);
+    if (s4.length > 1) linea($("g-vetos-v4"), s4.map(p => [p[0], p[1]]), { fmt: x => sg(x, 2), color: "--short", umbral: v.umbral_v4,
+      tipFmt: p => { const q = s4.find(c => c[0] === p[0]); return `<span class="t">${new Date(p[0]).toISOString().slice(0, 10)}</span><br>libro SHORT 30 d <b>${sg(p[1], 2)} R</b><br>${q ? q[2] : 0} SHORT cerrados<br>${p[1] > v.umbral_v4 && q && q[2] >= 10 ? "V4 activo" : "V4 inactivo"}`; } });
+    else vacio($("g-vetos-v4"), v.error_v4 ? "Error: " + esc(v.error_v4) : "Sin datos todavía.");
+    $("n-vetos").textContent = "Origen: estudios/PREREG_VETOS_RSI.md, PREREG_VETO_LIBRO_SHORT.md, rsi_vetos.py y veto_libro_short.py. Confirmación: con los mínimos cumplidos, R/trade de los vetados < 0 y " +
       "R/trade vetados − no vetados con IC90 < 0. Si confirma se propone; activarlo es decisión de Felipe. " + (v.descartado || "");
   },
   operaciones() {
