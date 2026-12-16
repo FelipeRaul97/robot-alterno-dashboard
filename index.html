@@ -152,7 +152,7 @@
         <div class="sub">R medio de los SHORT cerrados en los 30 días anteriores. Por encima de la línea discontinua (+0,5 R, con 10 o más) V4 vetaría los LONG.</div>
         <div class="grafico" id="g-vetos-v4"></div></div>
       <div class="card"><h2>R acumulado: real y con los vetos</h2>
-        <div class="sub">Si las dos líneas coinciden, los vetos no habrían quitado ningún trade cerrado.</div>
+        <div class="sub">Si las dos líneas coinciden, los vetos no habrían quitado ningún trade cerrado. Un veto se juzga también por la cartera: los LONG cubren a los SHORT (correlación diaria −0,90), así que un veto LONG puede mejorar a los LONG y empeorar la caída de la cartera.</div>
         <div class="grafico" id="g-vetos-curva"></div></div>
     </div>
     <div class="nota" id="n-vetos"></div>
@@ -647,6 +647,8 @@ const DIBUJO = {
       ...V.map(x => ({ l: `${x.corto}: ${x.dir} que habría vetado`, v: x.cerr_vetados + x.abiertos_vetaria,
         d: x.cerr_vetados ? `${x.cerr_vetados} cerrados, R/trade ${sg(x.R_vetados, 2)} · ${x.abiertos_vetaria} abiertos` : `${x.abiertos_vetaria} abiertos · ningún cerrado` })),
       { l: "R total con los vetos − real", v: ult ? sgi(ult[2] - ult[1], 2) : "—", d: ult ? `USDT ${sg(ult[4] - ult[3], 2)}` : "" },
+      { l: "Caída máxima de la cartera", v: v.cartera_todos ? `${sg(v.cartera_todos.caida, 1)} <span class="u">R</span>` : "—",
+        d: v.cartera_todos ? `con los vetos ${sg(v.cartera_todos.caida_veto, 1)} R · peor semana ${sg(v.cartera_todos.peor_semana, 1)} → ${sg(v.cartera_todos.peor_semana_veto, 1)}` : "" },
       ...V.map(x => ({ l: `${x.corto}: avance del forward`, v: `${x.fwd.vetados} <span class="u">/ ${mn.vetados}</span>`,
         d: `no vetados ${x.fwd.no_vetados}/${mn.no_vetados} · episodios ${x.fwd.episodios}/${mn.episodios} · ${nf(x.fwd.meses, 1)}/${mn.meses} meses` })) ]);
     tabla("t-vetos", [
@@ -659,7 +661,13 @@ const DIBUJO = {
       { t: "R vetado (total)", v: x => x.R_vetados_total, h: x => sgi(x.R_vetados_total, 2) },
       { t: "USDT vetado", v: x => x.usdt_vetados, h: x => sg(x.usdt_vetados, 2) },
       { t: "Abiertos que vetaría", v: x => x.abiertos_vetaria, h: x => x.abiertos_vetaria },
-      { t: "Prueba histórica", izq: true, h: x => `<span class="det">${esc(x.historico)}</span>` } ], V);
+      { t: "Cartera: R total", v: x => x.cartera ? x.cartera.R_total_veto - x.cartera.R_total : null,
+        h: x => x.cartera ? `${sgi(x.cartera.R_total_veto - x.cartera.R_total, 2)}<br><span class="nota">${sg(x.cartera.R_total, 1)} → ${sg(x.cartera.R_total_veto, 1)}</span>` : "—" },
+      { t: "Cartera: caída máx.", v: x => x.cartera ? x.cartera.caida_veto - x.cartera.caida : null,
+        h: x => x.cartera ? `${sgi(x.cartera.caida_veto - x.cartera.caida, 2)}<br><span class="nota">${sg(x.cartera.caida, 1)} → ${sg(x.cartera.caida_veto, 1)}</span>` : "—" },
+      { t: "Cartera: peor semana", v: x => x.cartera ? x.cartera.peor_semana_veto - x.cartera.peor_semana : null,
+        h: x => x.cartera ? `${sgi(x.cartera.peor_semana_veto - x.cartera.peor_semana, 2)}<br><span class="nota">${sg(x.cartera.peor_semana, 1)} → ${sg(x.cartera.peor_semana_veto, 1)}</span>` : "—" },
+      { t: "Prueba histórica", izq: true, h: x => `<span class="det">${esc(x.historico)}<br>${esc(x.cartera_hist || "")}</span>` } ], V);
     const s = v.serie || [], x0 = s.length ? s[0][0] : 0, x1 = s.length ? s[s.length - 1][0] : 0, ref = y => ({ pts: [[x0, y], [x1, y]], color: "--warning", guion: "5 4", ancho: 1.5, nombre: "nivel" });
     lineas($("g-vetos-rsi"), [{ nombre: "RSI de BTC", pts: s, color: "--long", extra: p => zona(p[1]) }, ref(70), ref(50), ref(40)],
       { fmt: x => nf(x, 0) });
