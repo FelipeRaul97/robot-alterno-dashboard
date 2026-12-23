@@ -156,6 +156,12 @@
         <div class="grafico" id="g-vetos-curva"></div></div>
     </div>
     <div class="nota" id="n-vetos"></div>
+    <div class="seccion">Seguro de la mitad de los SHORT · pre-registrado el 2026-12-23 · en sombra: no cierra nada</div>
+    <div class="kpis" id="k-seg"></div>
+    <div class="card"><h2>Resultado de los trades: real y con el seguro</h2>
+      <div class="sub">Cuando los SHORT abiertos suman 40 R o más de ganancia y devuelven el 25 %, el seguro cerraría la mitad de cada uno. Una lectura por ciclo, en USDT, cerrados más abiertos. No predice el rebote: quita exposición.</div>
+      <div class="grafico" id="g-seg"></div>
+      <div class="tabla-cont"><table id="t-seg"></table></div></div>
   </section>
 
   <section class="vista" id="v-exploracion">
@@ -634,7 +640,29 @@ const DIBUJO = {
     $("n-comp").textContent = "Fuente que decide: el replay del forward (se extiende a mano una vez al mes con forward_candidatas.py extender y luego forward_compuerta.py). " +
       "Los LONG del robot se cuentan solo como contraste. Criterio: con los mínimos cumplidos, R/trade LONG con la compuerta abierta − R/trade de todos con IC90 > 0, y R/trade abierta > 0.";
   },
+  seguro() {
+    const s = E.seguro_short;
+    if (!s) { $("k-seg").innerHTML = '<div class="kpi"><div class="l">Seguro SHORT</div><div class="v">—</div><div class="d">sin lecturas todavía</div></div>';
+      return vacio($("g-seg"), "Sin lecturas todavía."); }
+    kpis("k-seg", [
+      { l: "SHORT sin asegurar, ahora", v: `${sg(s.suma, 1)} <span class="u">R</span>`, d: `${s.n} trades · pico ${sg(s.pico, 1)} R` },
+      { l: "Dispararía en", v: s.umbral != null ? `${sg(s.umbral, 1)} <span class="u">R</span>` : "—", d: s.umbral != null ? "75 % del pico" : `falta que el pico llegue a ${s.pico_min} R` },
+      { l: "Efecto del seguro", v: `${sgi(s.ventaja, 2)} <span class="u">USDT</span>`, d: "con seguro − real" },
+      { l: "Caída máxima", v: `−${nf(s.caida_real, 1)} <span class="u">USDT</span>`, d: `con seguro −${nf(s.caida_seguro, 1)}` },
+      { l: "Avance", v: `${s.n_disparos} <span class="u">/ ${s.min_disparos} disparos</span>`, d: `${nf(s.meses, 1)}/${s.min_meses} meses · ${esc(s.veredicto)}` } ]);
+    if (s.curva.length > 1) lineas($("g-seg"), [{ nombre: "Real", pts: s.curva.map(p => [p[0], p[1]]), color: "--pos" },
+      { nombre: "Con el seguro", pts: s.curva.map(p => [p[0], p[2]]), color: "--warning", guion: "6 4" }], { fmt: x => sg(x, 0) });
+    else vacio($("g-seg"), "Una sola lectura: la curva empieza en el próximo ciclo.");
+    tabla("t-seg", [
+      { t: "Disparo (UTC)", izq: true, v: d => d.ts, h: d => fecha(d.ts) }, { t: "SHORT", v: d => d.n, h: d => d.n },
+      { t: "Pico → disparo (R)", v: d => d.pico, h: d => `${sg(d.pico, 1)} → ${sg(d.suma, 1)}` },
+      { t: "Mitad asegurada (USDT)", v: d => d.asegurado, h: d => sgi(d.asegurado, 2) },
+      { t: "Esa mitad aguantando", v: d => d.aguantando, h: d => sgi(d.aguantando, 2) },
+      { t: "Diferencia", v: d => d.ventaja, h: d => sgi(d.ventaja, 2) },
+      { t: "Aún abiertos", v: d => d.abiertos, h: d => d.abiertos } ], s.disparos);
+  },
   vetos() {
+    this.seguro();
     const v = E.vetos_rsi;
     if (!v) { $("k-vetos").innerHTML = '<div class="kpi"><div class="l">Vetos RSI</div><div class="v">—</div><div class="d">sin datos en este ciclo</div></div>';
       return vacio($("g-vetos-rsi"), "Sin datos."); }
