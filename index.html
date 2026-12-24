@@ -649,7 +649,11 @@ const DIBUJO = {
       { l: "Dispararía en", v: s.umbral != null ? `${sg(s.umbral, 1)} <span class="u">R</span>` : "—", d: s.umbral != null ? "75 % del pico" : `falta que el pico llegue a ${s.pico_min} R` },
       { l: "Efecto del seguro", v: `${sgi(s.ventaja, 2)} <span class="u">USDT</span>`, d: "con seguro − real" },
       { l: "Caída máxima", v: `−${nf(s.caida_real, 1)} <span class="u">USDT</span>`, d: `con seguro −${nf(s.caida_seguro, 1)}` },
-      { l: "Avance", v: `${s.n_disparos} <span class="u">/ ${s.min_disparos} disparos</span>`, d: `${nf(s.meses, 1)}/${s.min_meses} meses · ${esc(s.veredicto)}` } ]);
+      { l: "Avance", v: `${s.n_disparos} <span class="u">/ ${s.min_disparos} disparos</span>`, d: `${nf(s.meses, 1)}/${s.min_meses} meses · ${esc(s.veredicto)}` },
+      { l: "Mercados que debe vivir", v: `${(s.mercados.rebote ? 1 : 0) + (s.mercados.bajada ? 1 : 0)} <span class="u">/ 2</span>`,
+        d: `rebote fuerte ${s.mercados.rebote ? "sí" : "pendiente"} · bajada larga ${s.mercados.bajada ? "sí" : "pendiente"}` },
+      { l: "Contra los rivales", v: s.evaluacion ? (s.evaluacion.gana_azar && s.evaluacion.gana_tamano ? "gana" : "no gana") : "—",
+        d: s.evaluacion ? `azar P ${nf(s.evaluacion.p_azar, 3)} · menos tamaño: ${s.evaluacion.gana_tamano ? "gana" : "no gana"}` : "azar y menos tamaño · se muestra al cumplir los mínimos" } ]);
     if (s.curva.length > 1) lineas($("g-seg"), [{ nombre: "Real", pts: s.curva.map(p => [p[0], p[1]]), color: "--pos" },
       { nombre: "Con el seguro", pts: s.curva.map(p => [p[0], p[2]]), color: "--warning", guion: "6 4" }], { fmt: x => sg(x, 0) });
     else vacio($("g-seg"), "Una sola lectura: la curva empieza en el próximo ciclo.");
